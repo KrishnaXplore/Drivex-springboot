@@ -1,0 +1,54 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # ── Node.js Services ──────────────────────────────────────────────────────
+  - job_name: api-gateway
+    static_configs:
+      - targets: ['api-gateway:8000']
+
+  - job_name: auth-service
+    static_configs:
+      - targets: ['auth-service:8080']
+
+  - job_name: file-service
+    static_configs:
+      - targets: ['file-service:8082']
+
+  - job_name: metadata-service
+    static_configs:
+      - targets: ['metadata-service:8081']
+
+  # ── Infrastructure ────────────────────────────────────────────────────────
+  - job_name: cadvisor
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  - job_name: redis
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────
+  - job_name: postgres-auth
+    static_configs:
+      - targets: ['postgres-exporter-auth:9187']
+    relabel_configs:
+      - target_label: db
+        replacement: auth_db
+
+  - job_name: postgres-metadata
+    static_configs:
+      - targets: ['postgres-exporter-metadata:9187']
+    relabel_configs:
+      - target_label: db
+        replacement: metadata_db
+
+  # ── RabbitMQ ──────────────────────────────────────────────────────────────
+  - job_name: rabbitmq
+    static_configs:
+      - targets: ['message-broker:15692']

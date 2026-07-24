@@ -1,0 +1,17 @@
+# Credentials — never commit
+.env
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+
+# Local tooling
+.turbo/
+.claude/settings.local.json
