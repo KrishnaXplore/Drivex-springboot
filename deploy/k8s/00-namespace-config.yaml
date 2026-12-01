@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: drivex
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: drivex-config
+  namespace: drivex
+data:
+  EUREKA_URI: "http://eureka-server:8761/eureka/"
+  REDIS_HOST: "cache-layer"
+  REDIS_PORT: "6379"
+  RABBITMQ_HOST: "message-broker"
+  RABBITMQ_PORT: "5672"
+  AWS_REGION: "us-east-1"
+  S3_ENDPOINT: "http://minio:9000"
+  S3_PUBLIC_ENDPOINT: "http://localhost:9000"
+  S3_BUCKET_NAME: "drivex-storage"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: drivex-secrets
+  namespace: drivex
+type: Opaque
+stringData:
+  DB_USER: "admin"
+  DB_PASSWORD: "drivex_dev_password"
+  RABBITMQ_USER: "admin"
+  RABBITMQ_PASSWORD: "drivex_dev_password"
+  JWT_ACCESS_SECRET: "drivex_dev_access_secret_key_change_in_prod_32chars"
+  JWT_REFRESH_SECRET: "drivex_dev_refresh_secret_key_change_in_prod_32chars"
+  INTERNAL_API_KEY: "drivex_dev_internal_api_key_change_in_prod"
+  AWS_ACCESS_KEY_ID: "minioadmin"
+  AWS_SECRET_ACCESS_KEY: "minioadmin123"

@@ -1,9 +1,13 @@
 # Credentials — never commit
 .env
 
-# Dependencies
+# Dependencies & Build Artifacts
 node_modules/
 **/node_modules/
+target/
+**/target/
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
 
 # Logs
 *.log
@@ -14,4 +18,14 @@ logs/
 
 # Local tooling
 .turbo/
+.idea/
 .claude/settings.local.json
+
+# Personal & Keys — never push to public repo
+resume_drivex.md
+*.pem
+*.key
+*.zip
+dist/
+**/dist/
+

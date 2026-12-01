@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: worker-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:admin}
+    password: ${RABBITMQ_PASSWORD:secret}
+    listener:
+      simple:
+        prefetch: 5
+        default-requeue-rejected: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+drivex:
+  s3:
+    endpoint: ${S3_ENDPOINT:}
+    region: ${AWS_REGION:us-east-1}
+    access-key: ${AWS_ACCESS_KEY_ID:admin}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:super_secret_password}
+    bucket: ${S3_BUCKET_NAME:drivex-storage}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

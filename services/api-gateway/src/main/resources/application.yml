@@ -1,0 +1,70 @@
+server:
+  port: ${PORT:8000}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: false
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URI:lb://auth-service}
+          predicates:
+            - Path=/api/auth,/api/auth/**
+          filters:
+            - RewritePath=/api/auth(?<segment>/?.*), /auth$\{segment}
+
+        - id: metadata-service
+          uri: ${METADATA_SERVICE_URI:lb://metadata-service}
+          predicates:
+            - Path=/api/metadata,/api/metadata/**
+          filters:
+            - RewritePath=/api/metadata(?<segment>/?.*), /metadata$\{segment}
+
+        - id: file-service
+          uri: ${FILE_SERVICE_URI:lb://file-service}
+          predicates:
+            - Path=/api/files,/api/files/**
+          filters:
+            - RewritePath=/api/files(?<segment>/?.*), /files$\{segment}
+
+        - id: sharing-service
+          uri: ${SHARING_SERVICE_URI:lb://sharing-service}
+          predicates:
+            - Path=/api/sharing,/api/sharing/**
+          filters:
+            - RewritePath=/api/sharing(?<segment>/?.*), /sharing$\{segment}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+drivex:
+  jwt:
+    secret: ${JWT_SECRET:dev_access_secret}
+  internal-api-key: ${INTERNAL_API_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      job: api-gateway

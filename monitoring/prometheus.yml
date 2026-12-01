@@ -3,22 +3,31 @@ global:
   evaluation_interval: 5s
 
 scrape_configs:
-  # ── Node.js Services ──────────────────────────────────────────────────────
+  # ── Spring Boot Services ──────────────────────────────────────────────────
   - job_name: api-gateway
+    metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['api-gateway:8000']
 
   - job_name: auth-service
+    metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['auth-service:8080']
 
   - job_name: file-service
+    metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['file-service:8082']
 
   - job_name: metadata-service
+    metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['metadata-service:8081']
+
+  - job_name: sharing-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['sharing-service:8084']
 
   # ── Infrastructure ────────────────────────────────────────────────────────
   - job_name: cadvisor

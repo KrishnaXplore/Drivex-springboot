@@ -1,6 +1,27 @@
 version: '3.8'
 
 services:
+  eureka-server:
+    build: ./services/eureka-server
+    container_name: eureka-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      - PORT=8761
+      - EUREKA_HOSTNAME=eureka-server
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
   api-gateway:
     build: ./services/api-gateway
     container_name: api-gateway
@@ -11,27 +32,29 @@ services:
       - PORT=8000
       - JWT_SECRET=${JWT_ACCESS_SECRET}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY}
-      - AUTH_SERVICE_URL=http://auth-service:8080
-      - METADATA_SERVICE_URL=http://metadata-service:8081
-      - FILE_SERVICE_URL=http://file-service:8082
+      - EUREKA_URI=http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_healthy
       auth-service:
         condition: service_healthy
       metadata-service:
         condition: service_healthy
       file-service:
         condition: service_healthy
+      sharing-service:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/actuator/health"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: '0.5'
-          memory: 256M
+          memory: 512M
 
   auth-service:
     build: ./services/auth-service
@@ -39,23 +62,28 @@ services:
     restart: unless-stopped
     environment:
       - PORT=8080
-      - DB_URL=postgres://${DB_USER}:${DB_PASSWORD}@auth-db:5432/auth_db
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://auth-db:5432/auth_db
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - EUREKA_URI=http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_healthy
       auth-db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: '0.5'
-          memory: 256M
+          memory: 512M
 
   metadata-service:
     build: ./services/metadata-service
@@ -63,11 +91,20 @@ services:
     restart: unless-stopped
     environment:
       - PORT=8081
-      - DB_URL=postgres://${DB_USER}:${DB_PASSWORD}@metadata-db:5432/metadata_db
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://metadata-db:5432/metadata_db
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY}
-      - REDIS_URL=redis://cache-layer:6379
-      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@message-broker:5672
+      - REDIS_HOST=cache-layer
+      - REDIS_PORT=6379
+      - RABBITMQ_HOST=message-broker
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - EUREKA_URI=http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_healthy
       metadata-db:
         condition: service_healthy
       cache-layer:
@@ -75,16 +112,16 @@ services:
       message-broker:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: '0.5'
-          memory: 256M
+          memory: 512M
 
   file-service:
     build: ./services/file-service
@@ -98,22 +135,55 @@ services:
       - S3_ENDPOINT=${S3_ENDPOINT}
       - S3_PUBLIC_ENDPOINT=${S3_PUBLIC_ENDPOINT}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
-      - METADATA_SERVICE_URL=http://metadata-service:8081
       - INTERNAL_API_KEY=${INTERNAL_API_KEY}
-      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@message-broker:5672
+      - RABBITMQ_HOST=message-broker
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - EUREKA_URI=http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_healthy
       message-broker:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8082/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: '1.0'
+          memory: 512M
+
+  sharing-service:
+    build: ./services/sharing-service
+    container_name: sharing-service
+    restart: unless-stopped
+    environment:
+      - PORT=8084
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://sharing-db:5432/sharing_db
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY}
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      sharing-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
           memory: 512M
 
   worker-service:
@@ -121,22 +191,33 @@ services:
     container_name: worker-service
     restart: unless-stopped
     environment:
-      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@message-broker:5672
-      - REDIS_URL=redis://cache-layer:6379
+      - PORT=8083
+      - RABBITMQ_HOST=message-broker
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - AWS_REGION=${AWS_REGION}
+      - S3_ENDPOINT=${S3_ENDPOINT}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+      - EUREKA_URI=http://eureka-server:8761/eureka/
     depends_on:
+      eureka-server:
+        condition: service_healthy
       message-broker:
         condition: service_healthy
-      cache-layer:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: '0.5'
-          memory: 256M
+          memory: 512M
 
   auth-db:
     image: postgres:15
@@ -172,6 +253,25 @@ services:
       - ./init-scripts/metadata:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d metadata_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sharing-db:
+    image: postgres:15
+    container_name: sharing-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: sharing_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - sharing_db_data:/var/lib/postgresql/data
+      - ./init-scripts/sharing:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d sharing_db"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -308,4 +408,5 @@ services:
 volumes:
   auth_db_data:
   metadata_db_data:
+  sharing_db_data:
   grafana_data:

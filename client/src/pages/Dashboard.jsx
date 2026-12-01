@@ -82,6 +82,11 @@ const TrashIcon = () => (
     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
   </svg>
 );
+const SignOutIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+  </svg>
+);
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -104,10 +109,12 @@ export default function Dashboard() {
   const [fileMenu, setFileMenu] = useState(null);          // file whose ⋮ menu is open
   const [confirmDelete, setConfirmDelete] = useState(null); // file pending deletion
   const [toasts, setToasts] = useState([]);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
   const fileInputRef = useRef(null);
   const dropdownRef = useRef(null);
   const fileMenuRef = useRef(null);
+  const profileMenuRef = useRef(null);
   const { uploadFile, speed, pauseUpload, resumeUpload, cancelUpload } = useUploader();
 
   const formatSpeed = (bytesPerSec) => {
@@ -175,6 +182,16 @@ export default function Dashboard() {
   useEffect(() => {
     const handler = (e) => {
       if (fileMenuRef.current && !fileMenuRef.current.contains(e.target)) setFileMenu(null);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -459,18 +476,150 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <button
-            onClick={logout}
-            title={`Logged in as ${user?.email}\nClick to logout`}
-            style={{
-              width: '36px', height: '36px', borderRadius: '50%',
-              background: '#1a73e8', color: '#fff', border: 'none',
-              cursor: 'pointer', fontSize: '15px', fontWeight: '600',
-              flexShrink: 0, marginLeft: '8px',
-            }}
-          >
-            {user?.email?.charAt(0).toUpperCase() || 'U'}
-          </button>
+          <div ref={profileMenuRef} style={{ position: 'relative', flexShrink: 0, marginLeft: '8px' }}>
+            <button
+              onClick={() => setProfileDropdownOpen((prev) => !prev)}
+              aria-label="Account details"
+              title={`Logged in as ${user?.email}`}
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                background: '#1a73e8',
+                color: '#fff',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '15px',
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: profileDropdownOpen ? '0 0 0 3px rgba(26,115,232,0.3)' : 'none',
+                transition: 'box-shadow 0.2s ease',
+              }}
+            >
+              {user?.email?.charAt(0).toUpperCase() || 'U'}
+            </button>
+
+            {profileDropdownOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 8px)',
+                  right: 0,
+                  width: '280px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '16px',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15), 0 0 1px rgba(0, 0, 0, 0.1)',
+                  border: '1px solid #e0e0e0',
+                  padding: '20px 16px 16px',
+                  zIndex: 100,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  boxSizing: 'border-box',
+                }}
+              >
+                {/* Large Avatar */}
+                <div
+                  style={{
+                    width: '60px',
+                    height: '60px',
+                    borderRadius: '50%',
+                    background: '#1a73e8',
+                    color: '#ffffff',
+                    fontSize: '26px',
+                    fontWeight: '600',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '12px',
+                    boxShadow: '0 2px 8px rgba(26,115,232,0.25)',
+                  }}
+                >
+                  {user?.email?.charAt(0).toUpperCase() || 'U'}
+                </div>
+
+                {/* Email Address */}
+                <div
+                  style={{
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: '#202124',
+                    textAlign: 'center',
+                    wordBreak: 'break-all',
+                    maxWidth: '100%',
+                    lineHeight: '1.4',
+                  }}
+                >
+                  {user?.email}
+                </div>
+
+                {/* Account Tag */}
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: '500',
+                    color: '#5f6368',
+                    background: '#f1f3f4',
+                    padding: '3px 10px',
+                    borderRadius: '12px',
+                    marginTop: '6px',
+                    letterSpacing: '0.2px',
+                  }}
+                >
+                  DriveX Account
+                </div>
+
+                {/* Divider Line */}
+                <div
+                  style={{
+                    width: '100%',
+                    height: '1px',
+                    background: '#e8eaed',
+                    margin: '16px 0 12px',
+                  }}
+                />
+
+                {/* Sign Out Button */}
+                <button
+                  onClick={() => {
+                    setProfileDropdownOpen(false);
+                    logout();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    width: '100%',
+                    padding: '9px 16px',
+                    background: '#ffffff',
+                    border: '1px solid #dadce0',
+                    borderRadius: '24px',
+                    color: '#3c4043',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#f8f9fa';
+                    e.currentTarget.style.borderColor = '#c2d7fa';
+                    e.currentTarget.style.color = '#d93025';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = '#ffffff';
+                    e.currentTarget.style.borderColor = '#dadce0';
+                    e.currentTarget.style.color = '#3c4043';
+                  }}
+                >
+                  <SignOutIcon />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </header>
 
         <div className="content-area">
