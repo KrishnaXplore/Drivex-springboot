@@ -10,7 +10,7 @@ spring:
     password: ${DB_PASSWORD:secret}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     open-in-view: false
   data:
     redis:
