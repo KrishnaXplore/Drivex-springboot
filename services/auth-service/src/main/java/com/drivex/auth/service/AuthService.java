@@ -20,6 +20,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Date;
 
 @Service
@@ -40,8 +41,14 @@ public class AuthService {
             @Value("${drivex.jwt.refresh-secret:dev_refresh_secret}") String refreshSecret) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.accessKey = new SecretKeySpec(accessSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        this.refreshKey = new SecretKeySpec(refreshSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        this.accessKey = toHmacKey(accessSecret);
+        this.refreshKey = toHmacKey(refreshSecret);
+    }
+
+    private static SecretKey toHmacKey(String secret) {
+        byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
+        byte[] padded = raw.length >= 32 ? raw : Arrays.copyOf(raw, 32);
+        return new SecretKeySpec(padded, "HmacSHA256");
     }
 
     @Transactional

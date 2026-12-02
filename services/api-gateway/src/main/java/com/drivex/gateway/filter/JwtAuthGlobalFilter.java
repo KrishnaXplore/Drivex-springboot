@@ -24,6 +24,7 @@ import reactor.core.publisher.Mono;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -41,7 +42,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             @Value("${drivex.jwt.secret:dev_access_secret}") String jwtSecret,
             @Value("${drivex.internal-api-key:}") String internalApiKey,
             ObjectMapper objectMapper) {
-        this.signingKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        byte[] raw = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        byte[] padded = raw.length >= 32 ? raw : Arrays.copyOf(raw, 32);
+        this.signingKey = new SecretKeySpec(padded, "HmacSHA256");
         this.internalApiKey = internalApiKey == null ? "" : internalApiKey;
         this.objectMapper = objectMapper;
     }
