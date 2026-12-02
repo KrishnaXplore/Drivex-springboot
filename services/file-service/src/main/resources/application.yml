@@ -39,3 +39,9 @@ management:
   metrics:
     tags:
       job: file-service
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 10s

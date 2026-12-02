@@ -35,3 +35,9 @@ management:
   metrics:
     tags:
       job: sharing-service
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 10s
