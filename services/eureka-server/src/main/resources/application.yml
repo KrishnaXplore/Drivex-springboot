@@ -8,6 +8,9 @@ spring:
 eureka:
   instance:
     hostname: ${EUREKA_HOSTNAME:localhost}
+  server:
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
   client:
     register-with-eureka: false
     fetch-registry: false
