@@ -20,8 +20,9 @@ public interface FileMetadataRepository extends JpaRepository<FileMetadata, Long
     Optional<FileMetadata> findByIdAndUserId(Long id, Long userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE FileMetadata f SET f.status = com.drivex.metadata.entity.FileStatus.committed " +
-           "WHERE f.id = :id AND f.userId = :userId AND f.status = com.drivex.metadata.entity.FileStatus.staging")
+    @Query(value = "UPDATE files SET status = 'committed'::file_status " +
+           "WHERE id = :id AND user_id = :userId AND status = 'staging'::file_status",
+           nativeQuery = true)
     int markCommitted(@Param("id") Long id, @Param("userId") Long userId);
 
     List<FileMetadata> findByUserIdAndFolderIdIsNullAndStatusOrderByCreatedAtDesc(
