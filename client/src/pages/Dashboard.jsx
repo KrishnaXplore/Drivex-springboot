@@ -1,8 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Share2, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { metadataAPI } from '../api/metadata';
 import { fileAPI } from '../api/file';
+import { sharingAPI } from '../api/sharing';
 import { useUploader } from '../hooks/useUploader';
+import ShareModal from '../components/ShareModal';
+import SharingView from '../components/SharingView';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -101,6 +105,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   // UI state
+  const [activeNav, setActiveNav] = useState('drive'); // 'drive' | 'shared-with-me' | 'my-shares'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [newDropdownOpen, setNewDropdownOpen] = useState(false);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
@@ -108,6 +113,11 @@ export default function Dashboard() {
   const [previewFile, setPreviewFile] = useState(null);   // { url, file }
   const [fileMenu, setFileMenu] = useState(null);          // file whose ⋮ menu is open
   const [confirmDelete, setConfirmDelete] = useState(null); // file pending deletion
+  const [shareTarget, setShareTarget] = useState(null);    // { resourceType, resourceId, name }
+  const [shares, setShares] = useState([]);
+  const [sharesLoading, setSharesLoading] = useState(false);
+  const [resolvedShare, setResolvedShare] = useState(null);
+  const [resolvingToken, setResolvingToken] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
@@ -220,6 +230,72 @@ export default function Dashboard() {
       addToast('Failed to load files', 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchShares = useCallback(async (tab) => {
+    if (tab !== 'shared-with-me' && tab !== 'my-shares') return;
+    setSharesLoading(true);
+    try {
+      const result = tab === 'my-shares'
+        ? await sharingAPI.listSharedByMe()
+        : await sharingAPI.listSharedWithMe();
+      setShares(result?.data || []);
+    } catch (err) {
+      addToast('Failed to load shares: ' + (err.response?.data?.message || err.message), 'error');
+    } finally {
+      setSharesLoading(false);
+    }
+  }, [addToast]);
+
+  useEffect(() => {
+    if (activeNav === 'shared-with-me' || activeNav === 'my-shares') {
+      fetchShares(activeNav);
+    }
+  }, [activeNav, fetchShares]);
+
+  const handleResolveToken = useCallback(async (token) => {
+    setResolvingToken(true);
+    try {
+      const share = await sharingAPI.resolveShareLink(token);
+      setResolvedShare(share);
+      addToast('Share link resolved', 'success');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Share link invalid or expired', 'error');
+    } finally {
+      setResolvingToken(false);
+    }
+  }, [addToast]);
+
+  useEffect(() => {
+    const tokenParam = new URLSearchParams(window.location.search).get('shareToken');
+    if (tokenParam) {
+      setActiveNav('shared-with-me');
+      handleResolveToken(tokenParam);
+    }
+  }, [handleResolveToken]);
+
+  const handleRevokeShare = async (shareId) => {
+    try {
+      await sharingAPI.revokeShare(shareId);
+      addToast('Share revoked', 'success');
+      fetchShares(activeNav);
+    } catch (err) {
+      addToast('Failed to revoke share: ' + (err.response?.data?.message || err.message), 'error');
+    }
+  };
+
+  const handleOpenSharedFile = async (fileId) => {
+    const owned = files.find((f) => Number(f.id) === Number(fileId));
+    if (owned) {
+      handleFileClick(owned);
+      return;
+    }
+    try {
+      const url = await fileAPI.getDownloadUrl(fileId);
+      setPreviewFile({ url, file: { id: fileId, name: `Shared file #${fileId}`, mime_type: '', size_bytes: 0 } });
+    } catch (err) {
+      addToast('Cannot open file: ' + (err.response?.data?.message || err.message), 'error');
     }
   };
 
@@ -376,19 +452,36 @@ export default function Dashboard() {
           <input type="file" multiple ref={fileInputRef} onChange={handleFileUpload} style={{ display: 'none' }} />
         </div>
 
-        <nav style={{ padding: '12px 16px', flex: 1 }}>
-          <div
-            style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px',
-              backgroundColor: '#e8f0fe', color: '#1967d2', borderRadius: '24px', cursor: 'default',
-            }}
+        <nav style={{ padding: '12px 16px', flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <button
+            type="button"
+            className={`nav-item ${activeNav === 'drive' ? 'active' : ''}`}
+            onClick={() => { setActiveNav('drive'); setSidebarOpen(false); }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/>
               <path d="M7 12h2v5H7zm4-3h2v8h-2zm4-4h2v12h-2z"/>
             </svg>
-            <span style={{ fontWeight: 500, fontSize: '14px' }}>My Drive</span>
-          </div>
+            <span>My Drive</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeNav === 'shared-with-me' ? 'active' : ''}`}
+            onClick={() => { setActiveNav('shared-with-me'); setSidebarOpen(false); }}
+          >
+            <Users size={18} />
+            <span>Shared with me</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeNav === 'my-shares' ? 'active' : ''}`}
+            onClick={() => { setActiveNav('my-shares'); setSidebarOpen(false); }}
+          >
+            <Share2 size={18} />
+            <span>My shares</span>
+          </button>
         </nav>
 
         {/* Upload progress */}
@@ -463,7 +556,10 @@ export default function Dashboard() {
                 className="search-input"
                 placeholder="Search in DriveX"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (e.target.value) setActiveNav('drive');
+                }}
               />
               {searchQuery && (
                 <button
@@ -568,7 +664,7 @@ export default function Dashboard() {
                     letterSpacing: '0.2px',
                   }}
                 >
-                  DriveX Account
+                  DriveX Account{user?.id ? ` · User #${user.id}` : ''}
                 </div>
 
                 {/* Divider Line */}
@@ -623,7 +719,22 @@ export default function Dashboard() {
         </header>
 
         <div className="content-area">
-          {/* Breadcrumb */}
+          {activeNav !== 'drive' ? (
+            <SharingView
+              activeTab={activeNav}
+              shares={shares}
+              loading={sharesLoading}
+              resolvedShare={resolvedShare}
+              resolvingToken={resolvingToken}
+              onResolveToken={handleResolveToken}
+              onClearResolved={() => setResolvedShare(null)}
+              onRevoke={handleRevokeShare}
+              onOpenSharedFile={handleOpenSharedFile}
+              addToast={addToast}
+            />
+          ) : (
+            <>
+              {/* Breadcrumb */}
           {!searchQuery && (
             <div className="breadcrumb">
               {folderPath.map((folder, index) => (
@@ -683,6 +794,18 @@ export default function Dashboard() {
                         }}>
                           {folder.name}
                         </span>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          title="Share folder"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShareTarget({ resourceType: 'folder', resourceId: folder.id, name: folder.name });
+                          }}
+                          style={{ width: '28px', height: '28px', flexShrink: 0 }}
+                        >
+                          <Share2 size={15} color="#5f6368" />
+                        </button>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="#bdbdbd" style={{ flexShrink: 0 }}>
                           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
                         </svg>
@@ -742,6 +865,15 @@ export default function Dashboard() {
                               >
                                 <button
                                   className="context-menu-item"
+                                  onClick={() => {
+                                    setFileMenu(null);
+                                    setShareTarget({ resourceType: 'file', resourceId: file.id, name: file.name });
+                                  }}
+                                >
+                                  <Share2 size={15} /> Share
+                                </button>
+                                <button
+                                  className="context-menu-item"
                                   onClick={() => handleDownload(file)}
                                 >
                                   <DownloadIcon /> Download
@@ -778,6 +910,8 @@ export default function Dashboard() {
                   )}
                 </div>
               )}
+            </>
+          )}
             </>
           )}
         </div>
@@ -820,6 +954,18 @@ export default function Dashboard() {
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => setShareTarget({ resourceType: 'file', resourceId: previewFile.file.id, name: previewFile.file.name })}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    padding: '7px 12px', background: '#e8f0fe', color: '#1967d2',
+                    border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 500,
+                    cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
+                  }}
+                >
+                  <Share2 size={15} /> Share
+                </button>
                 <a
                   href={previewFile.url}
                   download={previewFile.file.name}
@@ -988,6 +1134,18 @@ export default function Dashboard() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ── Share Modal ── */}
+      {shareTarget && (
+        <ShareModal
+          resource={shareTarget}
+          onClose={() => setShareTarget(null)}
+          addToast={addToast}
+          onSharesChanged={() => {
+            if (activeNav !== 'drive') fetchShares(activeNav);
+          }}
+        />
       )}
 
       {/* ── Toast Container ── */}
