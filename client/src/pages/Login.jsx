@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../api/auth';
+import PasswordField from '../components/PasswordField';
 
 /*
  * Login Page — Google Accounts Style
@@ -71,15 +72,12 @@ export default function Login() {
           </div>
 
           <div className="mb-2">
-            <label htmlFor="login-password" className="block text-sm text-on-surface-variant mb-2">Password</label>
-            <input
+            <PasswordField
               id="login-password"
-              type="password"
+              label="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              required
               autoComplete="current-password"
-              className="field-input"
               placeholder="Enter your password"
             />
           </div>

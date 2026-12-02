@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../api/auth';
+import PasswordField from '../components/PasswordField';
 
 /*
  * Signup Page — Google Accounts Style
@@ -86,31 +87,25 @@ export default function Signup() {
           </div>
 
           <div className="mb-5">
-            <label htmlFor="signup-password" className="block text-sm text-on-surface-variant mb-2">Password</label>
-            <input
+            <PasswordField
               id="signup-password"
-              type="password"
+              label="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              required
               minLength={6}
               autoComplete="new-password"
-              className="field-input"
               placeholder="At least 6 characters"
             />
           </div>
 
           <div className="mb-2">
-            <label htmlFor="signup-confirm" className="block text-sm text-on-surface-variant mb-2">Confirm password</label>
-            <input
+            <PasswordField
               id="signup-confirm"
-              type="password"
+              label="Confirm password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              required
               minLength={6}
               autoComplete="new-password"
-              className="field-input"
               placeholder="Re-enter your password"
             />
           </div>
