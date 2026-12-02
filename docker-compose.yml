@@ -10,7 +10,7 @@ services:
     environment:
       - PORT=8761
       - EUREKA_HOSTNAME=eureka-server
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
       interval: 15s
@@ -34,7 +34,7 @@ services:
       - JWT_SECRET=${JWT_ACCESS_SECRET}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -105,7 +105,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -145,7 +145,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -174,7 +174,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -208,7 +208,7 @@ services:
       - S3_ENDPOINT=${S3_ENDPOINT}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
       - EUREKA_URI=http://eureka-server:8761/eureka/
-      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx224m -XX:+TieredStopAtLevel=1
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m
     depends_on:
       eureka-server:
         condition: service_healthy
