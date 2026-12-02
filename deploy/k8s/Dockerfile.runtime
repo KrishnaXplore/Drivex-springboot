@@ -1,0 +1,5 @@
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+RUN apk add --no-cache wget
+COPY app.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]

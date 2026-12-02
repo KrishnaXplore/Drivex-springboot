@@ -24,7 +24,16 @@ SERVICES=(
 
 for svc in "${SERVICES[@]}"; do
   echo "Building drivex/${svc}:latest ..."
-  docker build -t "drivex/${svc}:latest" "$ROOT_DIR/services/${svc}"
+  PREBUILT_JAR="$(ls "$ROOT_DIR/services/${svc}/target/${svc}-"*.jar 2>/dev/null | grep -v '\.original$' | head -n 1 || true)"
+  if [[ -n "$PREBUILT_JAR" ]]; then
+    TMP_CTX="$(mktemp -d)"
+    cp "$PREBUILT_JAR" "$TMP_CTX/app.jar"
+    cp "$K8S_DIR/Dockerfile.runtime" "$TMP_CTX/Dockerfile"
+    docker build -t "drivex/${svc}:latest" "$TMP_CTX"
+    rm -rf "$TMP_CTX"
+  else
+    docker build -t "drivex/${svc}:latest" "$ROOT_DIR/services/${svc}"
+  fi
 done
 
 echo "Applying Kubernetes manifests..."
